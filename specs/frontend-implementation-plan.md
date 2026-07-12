@@ -41,7 +41,7 @@ The following decisions have been confirmed:
 - React, TypeScript, and Vite application scaffold.
 - Mobile-first responsive interface.
 - Google Identity Services OAuth token flow.
-- In-memory Google access token management.
+- Session-scoped Google access token management using `sessionStorage` so authorization survives a refresh without persisting across browser-tab sessions.
 - Listing and selecting writable Google calendars.
 - Remembering and revalidating the selected calendar preference.
 - Current-month calendar view.
@@ -191,7 +191,7 @@ type AuthSession = {
 };
 ```
 
-The session exists only in memory. The application should treat a missing or expired token as disconnected and provide an explicit reconnect action.
+The short-lived session is stored in `sessionStorage` so it survives a page refresh but is cleared when the browser tab closes. The application treats a missing or expired token as signed out and provides an explicit reconnect action.
 
 ### 5.2 Writable calendar
 
@@ -326,7 +326,7 @@ Cache invalidation occurs when:
 
 - The selected calendar changes.
 - The authorized Google account/session changes.
-- The user disconnects.
+- The user signed out.
 - An event is created or updated in an affected range.
 - A Calendar API response indicates authorization or synchronization failure.
 - The page reloads.
@@ -341,7 +341,7 @@ The cache does not need durable persistence or a complex expiry policy for the M
 2. Initialize the OAuth token client with the public OAuth client ID.
 3. Request the minimum Calendar scopes needed to list calendars and read/write events.
 4. Initiate the request only following a user action.
-5. Store the resulting access token and calculated expiry time in memory.
+5. Store the resulting access token and calculated expiry time in `sessionStorage`, and restore it only while it remains unexpired.
 6. Retrieve writable calendars.
 7. Revalidate any stored selected-calendar preference against the returned list.
 8. Select the valid stored calendar or fall back to the primary writable calendar, then the first writable calendar.
@@ -361,8 +361,8 @@ The exact scope behavior and Google consent configuration must be verified durin
 - Check token expiry before Calendar requests.
 - Treat Google HTTP `401` responses as requiring reconnection.
 - Do not automatically open a popup without a user gesture.
-- Preserve only safe navigation state while disconnected.
-- Discard loaded event data and active sensitive drafts when the authorized session is intentionally disconnected.
+- Preserve only safe navigation state while signed out.
+- Discard loaded event data and active sensitive drafts when the authorized session is intentionally signed out.
 - Provide a clear reconnect action and return to the current month after reconnection where practical.
 
 ### 7.3 Account identity limitation
@@ -432,7 +432,7 @@ The MVP editor contains:
 The browser time zone is detected with:
 
 ```ts
-Intl.DateTimeFormat().resolvedOptions().timeZone
+Intl.DateTimeFormat().resolvedOptions().timeZone;
 ```
 
 If the result is absent or invalid, fall back to `Asia/Singapore` for this private-family MVP and visibly show the resulting choice.
@@ -608,7 +608,7 @@ type Preferences = {
 
 Do not persist:
 
-- OAuth access tokens.
+- OAuth access tokens in durable storage such as `localStorage` or IndexedDB. A short-lived token may be kept in `sessionStorage` for refresh continuity.
 - Calendar event lists or event details.
 - Event drafts.
 - Screenshot/image data.
@@ -620,12 +620,12 @@ Preference reads must tolerate invalid or outdated values. The selected calendar
 
 ## 13. Privacy and Security Requirements
 
-- Access tokens remain in JavaScript memory only.
+- Access tokens are limited to the current browser-tab session through `sessionStorage`, are checked for expiry during restoration, and are removed on sign-out or authorization failure.
 - No sensitive application state is persisted by default.
 - No tokens or sensitive payloads are written to logs.
 - Screenshots are held only as browser `File` objects and temporary preview URLs during the active editor session.
 - Preview URLs are revoked promptly.
-- Sensitive draft state is cleared after successful submission, cancellation, disconnect, or editor teardown.
+- Sensitive draft state is cleared after successful submission, cancellation, sign out, or editor teardown.
 - The UI must disclose that a future production screenshot will be sent to an extraction service and configured AI provider.
 - Production error reporting, if later added, must redact request bodies, tokens, event descriptions, and extracted content.
 - The future backend needs real abuse protection; CORS alone is not authentication.
@@ -685,7 +685,7 @@ Provide:
 
 ### 16.2 Component tests
 
-- Disconnected and connected application states.
+- Sign out and connected application states.
 - Calendar selector behavior.
 - Month/year navigation.
 - Loading, empty, and error calendar states.
@@ -814,7 +814,7 @@ Exit criteria:
 Tasks:
 
 - Load and initialize Google Identity Services.
-- Implement connect, reconnect, expiry, and disconnect behavior.
+- Implement connect, reconnect, expiry, and sign out behavior.
 - Implement writable-calendar retrieval and pagination.
 - Add selected-calendar preference and revalidation.
 - Handle no-writable-calendar and permission errors.
@@ -970,4 +970,3 @@ After local MVP acceptance, propose separate reviewed plans for:
 4. Deployment automation and environment promotion.
 5. Optional duplicate detection and user-assisted matching.
 6. Optional reminders, recurring events, attendees, deletion, and broader calendar views.
-

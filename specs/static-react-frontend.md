@@ -10,7 +10,7 @@ Browser responsibilities:
 - Read events
 - Find possible matching appointments
 - Create or update events
-- Keep access token and appointment draft in memory
+- Keep the access token in tab-scoped `sessionStorage`; keep the appointment draft in memory
 
 Backend responsibilities:
 - Receive screenshot
@@ -125,7 +125,7 @@ The special Calendar ID `primary` can also refer to the currently authorised use
 
 ## Google access token storage
 
-Keep the access token in memory:
+Keep the short-lived access token and expiry in tab-scoped `sessionStorage` so authorization survives a page refresh:
 
 ```ts
 type AuthSession = {
@@ -133,10 +133,11 @@ type AuthSession = {
   expiresAt: number;
 };
 
-let session: AuthSession | null = null;
+const session: AuthSession = { accessToken, expiresAt };
+sessionStorage.setItem("appt:google-auth-session", JSON.stringify(session));
 ```
 
-Do not put it in:
+Do not put it in durable or server-side storage:
 
 ```text
 localStorage
@@ -148,7 +149,7 @@ CloudWatch logs
 
 Google’s browser token model is specifically designed around obtaining a token at page load or following a user gesture, rather than relying on a token permanently stored by the browser. ([Google for Developers][4])
 
-A reload may therefore require the application to obtain another token. That is an acceptable trade-off for your irregular-use workflow.
+On reload, restore the token only if its recorded expiry is still valid. Remove it on sign-out, authorization failure, or expiry. Closing the tab clears `sessionStorage` and requires authorization again.
 
 ## You might not need Google “sign-in” separately
 
@@ -365,7 +366,7 @@ Do not store by default:
 - Screenshot images
 - Extracted medical details
 - Calendar event contents
-- OAuth access token
+- OAuth access token in `localStorage` or IndexedDB; the short-lived token is stored only in `sessionStorage`
 - OpenRouter response
 - Full appointment history
 
@@ -461,7 +462,7 @@ Reusable static application
 
 It is not tied to your account, and each user works with whichever writable calendars their Google account can access.
 
-The main trade-off is that Calendar authorization is session-oriented. Users may occasionally need to reconnect after a reload or token expiry. For an app opened only when processing a new appointment screenshot, that is likely preferable to storing long-lived Google credentials on a backend.
+The main trade-off is that Calendar authorization remains tab-session-oriented. A refresh restores an unexpired token from `sessionStorage`, while closing the tab or reaching token expiry requires authorization again. This avoids storing long-lived Google credentials on a backend.
 
 [1]: https://developers.google.com/identity/oauth2/web/guides/overview?utm_source=chatgpt.com "Authorizing for Web | Web guides"
 [2]: https://developers.google.com/workspace/calendar/api/v3/reference/calendarList/list?utm_source=chatgpt.com "CalendarList: list | Google Calendar"
