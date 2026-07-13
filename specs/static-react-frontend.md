@@ -63,8 +63,8 @@ The Calendar API supports listing the calendars on the currently authorised user
 There is no need to preconfigure:
 
 ```text
-seozhenwei@gmail.com
-Seo's Family
+test@gmail.com
+Demo Family
 specific calendar ID
 ```
 
@@ -83,14 +83,14 @@ The response contains calendars available to that user, for example:
 {
   "items": [
     {
-      "id": "seozhenwei@gmail.com",
-      "summary": "Zhenwei Seo",
+      "id": "test@gmail.com",
+      "summary": "John Doe",
       "primary": true,
       "accessRole": "owner"
     },
     {
       "id": "family-calendar-id@group.calendar.google.com",
-      "summary": "Seo's Family",
+      "summary": "My Family",
       "accessRole": "writer"
     },
     {
