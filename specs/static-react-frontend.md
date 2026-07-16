@@ -16,8 +16,8 @@ Backend responsibilities:
 - Receive screenshot
 - OCR / vision processing
 - OpenRouter LLM extraction
-- Optional Places lookup
-- Return structured appointment JSON
+- Return structured source appointment JSON, including separate main and sub-location text
+- Do not call Google Places
 - Do not access Google Calendar
 - Do not retain the screenshot or extracted data
 ```
@@ -30,7 +30,10 @@ Browser ──Calendar REST API──> Google Calendar
 
 Browser ──screenshot──> API Gateway ──> Lambda
                                       ├─ OCR / OpenRouter
-                                      └─ structured JSON response
+                                      └─ structured source JSON response
+
+Browser ──main venue text──> Google Places JavaScript API
+Browser <──user-confirmed canonical name/address── Google Places JavaScript API
 ```
 
 Google officially supports a browser token model where Google Identity Services issues an access token directly to frontend JavaScript. The browser can then use that token to call Google APIs. ([Google for Developers][1])
@@ -187,12 +190,13 @@ A practical user flow would be:
 3. Select destination calendar
 4. Upload or paste screenshot
 5. Browser sends screenshot to Lambda
-6. Lambda returns appointment JSON
-7. React displays an editable review screen
-8. Browser queries the chosen calendar for possible matches
-9. User chooses Create or Update
-10. Browser calls Google Calendar directly
-11. Clear screenshot and appointment draft from memory
+6. Lambda returns extracted appointment JSON with raw/main/sub-location text
+7. Browser queries Google Places for the extracted main venue
+8. User confirms a location candidate or keeps/edits the extracted text
+9. React displays the complete editable review screen
+10. User chooses Create or Update
+11. Browser calls Google Calendar directly
+12. Clear screenshot and appointment draft from memory
 ```
 
 For example, Lambda returns:
@@ -204,9 +208,8 @@ For example, Lambda returns:
   "end": "2026-07-10T14:40:00+08:00",
   "timezone": "Asia/Singapore",
   "primaryLocation": {
-    "name": "TTSH Medical Centre",
-    "formattedAddress": "11 Jalan Tan Tock Seng, Singapore 308433",
-    "placeId": "..."
+    "sourceName": "TTSH",
+    "sourceAddress": null
   },
   "secondaryLocation": {
     "level": "Level 1",
@@ -220,7 +223,7 @@ For example, Lambda returns:
 }
 ```
 
-The React app converts that into a Calendar payload and submits it directly. Creating an event uses the Calendar `events.insert` operation. ([Google for Developers][5])
+The React app uses `primaryLocation.sourceName` as a Places autocomplete query. After the user confirms a result, it composes the canonical name/address into the editable Calendar location. Creating an event uses the Calendar `events.insert` operation. ([Google for Developers][5])
 
 ## Suggested separation of responsibility
 
@@ -230,7 +233,7 @@ The React app converts that into a Calendar payload and submits it directly. Cre
 - Strip or avoid relying on image metadata.
 - Run OCR or send the image to a vision-capable model.
 - Convert unstructured information into strict JSON.
-- Resolve or normalise the primary location.
+- Separate the main map-searchable venue from building, clinic, level, department, room, and arrival instructions.
 - Return confidence values and warnings.
 - Delete temporary image data immediately after processing.
 
@@ -242,6 +245,7 @@ The React app converts that into a Calendar payload and submits it directly. Cre
 - Create or update events.
 - Keep appointment history.
 - Persist screenshots.
+- Call Google Places or store a Google Maps API key.
 - Decide silently which existing event to overwrite.
 
 ### React should do
@@ -251,6 +255,8 @@ The React app converts that into a Calendar payload and submits it directly. Cre
 - Remember the selected calendar locally.
 - Upload the screenshot.
 - Display and allow editing of extracted fields.
+- Query Google Places in the browser after extraction and require user confirmation before replacing the extracted location with a canonical address.
+- Put internal building/clinic/level/room details in the editable description rather than the Calendar location.
 - Search the selected calendar around the appointment date.
 - Ask the user before an ambiguous update.
 - Create or update the selected event.

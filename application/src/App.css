@@ -751,6 +751,76 @@
 .field textarea {
   resize: vertical;
 }
+.location-autocomplete {
+  position: relative;
+  min-width: 0;
+}
+.location-suggestions {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: white;
+  box-shadow: 0 14px 32px rgba(25, 35, 31, 0.16);
+  font-weight: 400;
+}
+.location-suggestions ul {
+  max-height: 230px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+.location-suggestions li + li {
+  border-top: 1px solid #ece8dd;
+}
+.location-suggestions button {
+  width: 100%;
+  min-height: 48px;
+  display: grid;
+  gap: 2px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: white;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.location-suggestions button:hover,
+.location-suggestions button.active,
+.location-suggestions [aria-selected="true"] button {
+  background: var(--mint);
+}
+.location-suggestions button strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+.location-suggestions button span {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.location-suggestions-footer {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+}
+.location-suggestions-footer img {
+  width: 96px;
+  height: auto;
+  flex: 0 0 auto;
+}
 .field small {
   color: var(--danger);
   font-weight: 500;

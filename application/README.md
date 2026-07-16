@@ -22,6 +22,16 @@ VITE_GOOGLE_CLIENT_ID=000000000000-example.apps.googleusercontent.com
 
 Configure the development and production origins as authorized JavaScript origins in Google Cloud. Do not add a client secret to this repository or to any `VITE_` variable.
 
+To enable Singapore-only location autocomplete, enable Maps JavaScript API and Places API (New), create a browser API key restricted to the approved websites and those two APIs, and set:
+
+```text
+VITE_GOOGLE_MAPS_API_KEY=your-restricted-browser-key
+```
+
+The editor waits for three characters, debounces searches, and keeps manual location entry available when no suggestion is selected or Google Places is unavailable. The key is public in the built JavaScript by design and must be protected with website/API restrictions, quotas, and billing alerts. Restart Vite after changing `.env.local`.
+
+During local development, a Places loading or request failure is shown in the autocomplete panel and logged to the browser Console. The initial `maps/api/js` request and `gen_204?csp_test=true` probe only load and validate the Maps JavaScript runtime; successful typing subsequently sends a separate Places autocomplete request.
+
 The frontend requests these scopes:
 
 - `openid`, `email`, and `profile` to display the account avatar

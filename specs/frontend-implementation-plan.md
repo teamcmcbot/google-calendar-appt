@@ -33,6 +33,8 @@ The following decisions have been confirmed:
 14. The initial audience is a private family group.
 15. Local frontend completion and validation precede Terraform and AWS deployment work.
 16. Automatic duplicate detection and automatic event matching are not part of this MVP.
+17. Google Places resolution is browser-owned. The extraction Lambda returns source location text and never calls Places.
+18. After a real extraction response, the browser queries Places for the extracted main venue and asks the user to confirm a candidate; it never silently accepts the first result.
 
 ## 3. Scope
 
@@ -70,6 +72,7 @@ The following decisions have been confirmed:
 - Backend OCR, vision, LLM, or Google Places implementation.
 - Terraform and AWS hosting infrastructure in the initial frontend phase.
 - Production connection to `zhenwei-dev-api`.
+- Server-side Google Places lookup.
 - Automatic duplicate detection.
 - Automatic matching or selection of an event to update.
 - Silent event creation or modification.
@@ -265,11 +268,21 @@ type AppointmentExtractionResult = {
   end?: string;
   timeZone?: string;
   location?: {
-    name?: string;
-    formattedAddress?: string;
-    level?: string;
-    clinic?: string;
-    placeId?: string;
+    sourceText?: string;
+    primary?: {
+      sourceName?: string;
+      sourceAddress?: string;
+    };
+    secondary?: {
+      building?: string;
+      block?: string;
+      level?: string;
+      unit?: string;
+      clinic?: string;
+      department?: string;
+      room?: string;
+      arrivalInstructions?: string;
+    };
   };
   description?: string;
   confidence?: Record<string, number>;
@@ -505,6 +518,15 @@ For an existing event:
 
 The initial implementation should keep a pre-extraction draft snapshot so that the user can restore values if the extraction result is undesirable.
 
+For a real API response with a main venue:
+
+1. Populate the Location field from `primary.sourceName`, `primary.sourceAddress`, or `sourceText`.
+2. Automatically start the existing Singapore-scoped browser Places autocomplete query.
+3. Present candidates and require the user to select one; do not silently choose the first result.
+4. Replace the editable Location value with the confirmed Places display name and formatted address.
+5. Format building, block, level, unit, clinic, department, room, and arrival instructions into the editable Description.
+6. If Places returns no suitable result or is unavailable, preserve manual editing and the extracted source text.
+
 ### 10.3 Mock scenarios
 
 The mock adapter should support deterministic scenarios suitable for development and automated testing:
@@ -527,6 +549,7 @@ The future adapter will:
 - Apply request timeout and cancellation.
 - Validate response JSON at runtime.
 - Map the backend contract into `AppointmentExtractionResult`.
+- Trigger browser-owned Places confirmation from extracted main-venue text; no Google Maps key or Places result is expected from the backend.
 - Never send the Google Calendar access token.
 - Avoid logging request images or extracted medical content.
 

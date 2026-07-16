@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { extractMockAppointment } from './mock-data'
 import { localDateTime, timeFromDate, toDateKey } from './date-utils'
+import { LocationAutocomplete } from './LocationAutocomplete'
 import type { EventDraft, ExtractionResult, ExtractionState } from './types'
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
 }
 
 const fields = ['title', 'date', 'startTime', 'endTime', 'timeZone', 'location', 'description'] as const
+const googleMapsApiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() ?? ''
 
 const applyExtraction = (draft: EventDraft, result: ExtractionResult) => {
   const next = { ...draft }
@@ -139,7 +141,11 @@ export function EventEditor({ initialDraft, saving, onClose, onSave }: Props) {
               <label className="field"><span>Ends</span><input type="time" value={draft.endTime} onChange={(e) => update('endTime', e.target.value)} />{errors.endTime && <small>{errors.endTime}</small>}</label>
             </>}
             <label className="field full"><span>Time zone</span><input value={draft.timeZone} readOnly aria-describedby="timezone-help" /><small id="timezone-help" className="field-help">Detected from this device</small>{errors.timeZone && <small>{errors.timeZone}</small>}</label>
-            <label className="field full"><span>Location</span><input value={draft.location} onChange={(e) => update('location', e.target.value)} placeholder="Clinic, building, or address" /></label>
+            <div className="field full">
+              <label htmlFor="event-location">Location</label>
+              <LocationAutocomplete apiKey={googleMapsApiKey} id="event-location" value={draft.location} onChange={(value) => update('location', value)} placeholder="Clinic, building, or address" />
+              {googleMapsApiKey && <small className="field-help">Start typing 3 characters to search Singapore</small>}
+            </div>
             <label className="field full"><span>Description</span><textarea rows={4} value={draft.description} onChange={(e) => update('description', e.target.value)} placeholder="Notes, instructions, or reference number" /></label>
           </div>
 
